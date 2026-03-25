@@ -1,0 +1,129 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: userId (UID)
+    // Fields:
+    //   - uid: string (required)
+    //   - name: string (required, 1-100 chars)
+    //   - email: string (required, email format)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: vehicles
+    // Document ID: vehicleId (Auto-generated)
+    // Fields:
+    //   - userId: string (required, matches owner)
+    //   - brand: string (required, 1-50 chars)
+    //   - model: string (required, 1-50 chars)
+    //   - year: number (required, 1900-2100)
+    //   - fuelType: string (required, enum)
+    //   - tankCapacity: number (required, positive)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: fuel_logs
+    // Document ID: logId (Auto-generated)
+    // Fields:
+    //   - vehicleId: string (required)
+    //   - userId: string (required, matches owner)
+    //   - date: timestamp (required)
+    //   - odometer: number (required, positive)
+    //   - liters: number (required, positive)
+    //   - pricePerLiter: number (required, positive)
+    //   - totalCost: number (required, positive)
+    //   - fullTank: bool (required)
+    //   - createdAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function isValidEmail(email) {
+      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+
+    function isValidUser(data) {
+      return data.keys().hasOnly(['uid', 'name', 'email', 'createdAt']) &&
+             data.uid == request.auth.uid &&
+             data.name is string && data.name.size() > 0 && data.name.size() <= 100 &&
+             isValidEmail(data.email) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidVehicle(data) {
+      return data.keys().hasOnly(['userId', 'brand', 'model', 'year', 'fuelType', 'tankCapacity', 'createdAt', 'updatedAt', 'currentFuelLevel', 'lastFuelUpdate']) &&
+             data.userId == request.auth.uid &&
+             data.brand is string && data.brand.size() > 0 && data.brand.size() <= 50 &&
+             data.model is string && data.model.size() > 0 && data.model.size() <= 50 &&
+             data.year is int && data.year >= 1900 && data.year <= 2100 &&
+             data.fuelType in ['Gasoline', 'Diesel', 'Ethanol', 'Electric', 'Hybrid'] &&
+             data.tankCapacity is number && data.tankCapacity > 0 &&
+             isValidTimestamp(data.createdAt) &&
+             (!('updatedAt' in data) || isValidTimestamp(data.updatedAt)) &&
+             (!('currentFuelLevel' in data) || (data.currentFuelLevel is number && data.currentFuelLevel >= 0)) &&
+             (!('lastFuelUpdate' in data) || isValidTimestamp(data.lastFuelUpdate));
+    }
+
+    function isValidFuelLog(data) {
+      return data.keys().hasOnly(['vehicleId', 'userId', 'date', 'odometer', 'liters', 'pricePerLiter', 'totalCost', 'fullTank', 'createdAt', 'updatedAt']) &&
+             data.userId == request.auth.uid &&
+             data.vehicleId is string &&
+             isValidTimestamp(data.date) &&
+             data.odometer is number && data.odometer >= 0 &&
+             data.liters is number && data.liters > 0 &&
+             data.pricePerLiter is number && data.pricePerLiter > 0 &&
+             data.totalCost is number && data.totalCost > 0 &&
+             data.fullTank is bool &&
+             isValidTimestamp(data.createdAt) &&
+             (!('updatedAt' in data) || isValidTimestamp(data.updatedAt));
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /vehicles/{vehicleId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidVehicle(request.resource.data);
+      allow update: if isDocOwner() && isValidVehicle(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+
+    match /fuel_logs/{logId} {
+      allow read: if isDocOwner();
+      allow create: if isAuthenticated() && isValidFuelLog(request.resource.data);
+      allow update: if isDocOwner() && isValidFuelLog(request.resource.data);
+      allow delete: if isDocOwner();
+    }
+  }
+}

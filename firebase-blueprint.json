@@ -1,0 +1,64 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User's profile information.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "description": "User's unique identifier." },
+        "name": { "type": "string", "description": "User's full name." },
+        "email": { "type": "string", "format": "email", "description": "User's email address." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the profile was created." }
+      },
+      "required": ["uid", "name", "email", "createdAt"]
+    },
+    "Vehicle": {
+      "title": "Vehicle",
+      "description": "A vehicle managed by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner's user ID." },
+        "brand": { "type": "string", "description": "Vehicle brand (e.g., Toyota)." },
+        "model": { "type": "string", "description": "Vehicle model (e.g., Corolla)." },
+        "year": { "type": "integer", "description": "Manufacturing year." },
+        "fuelType": { "type": "string", "enum": ["Gasoline", "Diesel", "Ethanol", "Electric", "Hybrid"], "description": "Type of fuel used." },
+        "tankCapacity": { "type": "number", "description": "Tank capacity in liters." },
+        "currentFuelLevel": { "type": "number", "description": "Manual current fuel level in liters." },
+        "lastFuelUpdate": { "type": "string", "format": "date-time", "description": "When the fuel level was last manually updated." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the vehicle was registered." }
+      },
+      "required": ["userId", "brand", "model", "year", "fuelType", "tankCapacity", "createdAt"]
+    },
+    "FuelLog": {
+      "title": "Fuel Log",
+      "description": "A refueling event for a vehicle.",
+      "type": "object",
+      "properties": {
+        "vehicleId": { "type": "string", "description": "Associated vehicle ID." },
+        "userId": { "type": "string", "description": "Owner's user ID." },
+        "date": { "type": "string", "format": "date-time", "description": "Date of refueling." },
+        "odometer": { "type": "number", "description": "Odometer reading at refueling." },
+        "liters": { "type": "number", "description": "Amount of fuel added in liters." },
+        "pricePerLiter": { "type": "number", "description": "Price per liter." },
+        "totalCost": { "type": "number", "description": "Total cost of refueling." },
+        "fullTank": { "type": "boolean", "description": "Whether the tank was filled completely." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the log was created." }
+      },
+      "required": ["vehicleId", "userId", "date", "odometer", "liters", "pricePerLiter", "totalCost", "fullTank", "createdAt"]
+    }
+  },
+  "firestore": {
+    "users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile documents."
+    },
+    "vehicles/{vehicleId}": {
+      "schema": "Vehicle",
+      "description": "Vehicle documents."
+    },
+    "fuel_logs/{logId}": {
+      "schema": "FuelLog",
+      "description": "Fuel log documents."
+    }
+  }
+}

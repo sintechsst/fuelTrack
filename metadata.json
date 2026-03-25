@@ -1,0 +1,5 @@
+{
+  "name": "FuelTrack",
+  "description": "Um micro-SaaS pronto para produção para rastreamento de consumo de combustível e despesas de veículos.",
+  "requestFramePermissions": []
+}
